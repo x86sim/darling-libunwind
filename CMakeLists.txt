@@ -48,7 +48,13 @@ set(LIBUNWIND_SOURCES
 )
 
 set(DYLIB_INSTALL_NAME "/usr/lib/system/libunwind.dylib")
-add_circular(unwind FAT
+# the ppc assembly is written with %-prefixed register names, which the Mach-O assembler does not know
+set_source_files_properties(libunwind/src/UnwindRegistersRestore.S libunwind/src/UnwindRegistersSave.S PROPERTIES PPC_PERCENT_REGISTERS TRUE)
+
+add_circular(unwind FAT PPC PPC_STRICT
+	PPC_SIBLINGS system_kernel system_c system_malloc system_pthread platform system_dyld compiler_rt keymgr macho
+	# unwind tables, as the other slices have (-funwind-tables above): the unwinder steps out of its own frames
+	PPC_OPTIONS -D_LIBUNWIND_IS_NATIVE_ONLY -funwind-tables
 	SOURCES
 		${LIBUNWIND_SOURCES}
 	SIBLINGS
